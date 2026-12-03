@@ -1262,7 +1262,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  const campaignAssetMatch = requestUrl.pathname.match(/^\/campaign-assets\/dojo-2026\/(mesa-de-trabajo-(?:1|2|3|4|5|6|7|8|11)\.jpg)$/);
+  const campaignAssetMatch = requestUrl.pathname.match(/^\/api\/campaign-assets\/dojo-2026\/(mesa-de-trabajo-(?:1|2|3|4|5|6|7|8|11)\.jpg)$/);
   if (request.method === "GET" && campaignAssetMatch) {
     try {
       const image = await fs.readFile(path.join(publicDir, "campaign-assets", "dojo-2026", campaignAssetMatch[1]));
