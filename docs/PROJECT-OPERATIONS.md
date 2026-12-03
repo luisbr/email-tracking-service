@@ -42,12 +42,12 @@ Do not copy credentials into documentation, commits, or chat responses. The plat
 The required AWS CLI profile for Gamers visual assets is:
 
 ```text
-AWS_PROFILE=maruchan-aws
+AWS_PROFILE=lbr
 AWS_REGION=us-east-1
 S3_BUCKET=gamersunitemx
 ```
 
-Use that exact profile, not `default`, `lbr`, `tgc`, or `pop-lbr`.
+Use only the exact `lbr` profile. Do not use `default`, `tgc`, `pop-lbr`, `maruchan-aws`, or any other profile for Gamers assets.
 
 Example upload:
 
