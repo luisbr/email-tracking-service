@@ -1262,6 +1262,19 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
+  const campaignAssetMatch = requestUrl.pathname.match(/^\/campaign-assets\/dojo-2026\/(mesa-de-trabajo-(?:1|2|3|4|5|6|7|8|11)\.jpg)$/);
+  if (request.method === "GET" && campaignAssetMatch) {
+    try {
+      const image = await fs.readFile(path.join(publicDir, "campaign-assets", "dojo-2026", campaignAssetMatch[1]));
+      response.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" });
+      response.end(image);
+    } catch {
+      response.writeHead(404);
+      response.end("Not found");
+    }
+    return;
+  }
+
   if (request.method === "GET" && request.url === "/health") {
     return sendJson(response, 200, { ok: true });
   }
