@@ -44,7 +44,7 @@ The required AWS CLI profile for Gamers visual assets is:
 ```text
 AWS_PROFILE=lbr
 AWS_REGION=us-east-1
-S3_BUCKET=gamersunitemx
+S3_BUCKET=lbr-email-campaign-assets-636754203042
 ```
 
 Use only the exact `lbr` profile. Do not use `default`, `tgc`, `pop-lbr`, `maruchan-aws`, or any other profile for Gamers assets.
@@ -52,9 +52,9 @@ Use only the exact `lbr` profile. Do not use `default`, `tgc`, `pop-lbr`, `maruc
 Example upload:
 
 ```bash
-AWS_PROFILE=maruchan-aws aws s3 cp \
+AWS_PROFILE=lbr aws s3 cp \
   /absolute/path/to/image.jpg \
-  s3://gamersunitemx/dojo-2026/image.jpg \
+  s3://lbr-email-campaign-assets-636754203042/dojo-2026/image.jpg \
   --region us-east-1 \
   --content-type image/jpeg
 ```
@@ -62,7 +62,7 @@ AWS_PROFILE=maruchan-aws aws s3 cp \
 The corresponding public asset URL is normally:
 
 ```text
-https://gamersunitemx.s3.us-east-1.amazonaws.com/dojo-2026/image.jpg
+https://lbr-email-campaign-assets-636754203042.s3.us-east-1.amazonaws.com/dojo-2026/image.jpg
 ```
 
 Use public S3 URLs in email HTML. Do not embed local image paths or WebP assets in email campaigns. Prefer JPG for broad client compatibility. Keep object names lowercase, without spaces, and grouped by campaign.
@@ -72,7 +72,7 @@ Before creating a template, verify a public URL with a normal `GET` request that
 ## Campaign Workflow
 
 1. Create or select the Gamers client and audience.
-2. Upload the visual assets to the Gamers S3 bucket with `maruchan-aws`.
+2. Upload the visual assets to the dedicated campaign-assets bucket with `lbr`.
 3. Create a versioned template with table-based HTML, inline styles, descriptive image `alt` text, and image links where required.
 4. Create the campaign as a draft, selecting client, audience, template version, and SES profile.
 5. Send a test to the intended test address.
