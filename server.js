@@ -817,8 +817,8 @@ function renderPlatformPage() {
       if(!['draft','test_ready'].includes(campaign.status)){document.querySelector('#notice').textContent='Solo puedes editar campañas en borrador.';return}
       const [ses,templates]=await Promise.all([api('/api/platform/ses-accounts?clientId='+campaign.clientId),api('/api/platform/templates?clientId='+campaign.clientId)]);
       const audienceOptions=['<option value="">Seleccionar después</option>',...state.audiences.filter(item=>Number(item.clientId)===Number(campaign.clientId)).map(item=>option(item.id,item.name+' ('+item.totalContacts+')',campaign.audienceId))];
-      const groups=await Promise.all(templates.rows.map(template=>api('/api/platform/templates/'+template.id+'/versions').then(data=>data.rows.map(version=>({template,version}))));
-      const versionOptions=['<option value="">Seleccionar después</option>',...groups.flat().map(item=>option(item.version.id,item.template.name+' · v'+item.version.version,campaign.templateVersionId))];
+      const versions=await Promise.all(templates.rows.map(template=>api('/api/platform/templates/'+template.id+'/versions')));
+      const versionOptions=['<option value="">Seleccionar después</option>',...versions.flatMap((data,index)=>data.rows.map(version=>option(version.id,templates.rows[index].name+' · v'+version.version,campaign.templateVersionId)))];
       const sesOptions=['<option value="">Seleccionar después</option>',...ses.rows.map(item=>option(item.id,item.name+' · '+item.defaultFromEmail,campaign.sesAccountId))];
       form.elements.id.value=campaign.id;form.elements.clientId.value=campaign.clientId;form.elements.name.value=campaign.name||'';form.elements.subject.value=campaign.subject||'';
       form.elements.audienceId.innerHTML=audienceOptions.join('');form.elements.templateVersionId.innerHTML=versionOptions.join('');form.elements.sesAccountId.innerHTML=sesOptions.join('');result.textContent='';panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});
