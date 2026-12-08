@@ -1256,7 +1256,7 @@ async function handlePlatformRequest(request, response, requestUrl, session) {
       return sendJson(response, 201, { ok: true, asset: { id: result.insertId, publicUrl } });
     }
     if (request.method === "GET" && pathName === "/api/platform/ses-accounts") {
-      const [rows] = await pool.execute(`SELECT id, client_id AS clientId, name, aws_region AS awsRegion, default_from_name AS defaultFromName, default_from_email AS defaultFromEmail, default_reply_to AS defaultReplyTo, status, created_at AS createdAt FROM ses_accounts WHERE account_id = ?${scopedClientId ? " AND client_id = ?" : ""} ORDER BY name`, scopedClientId ? [account.id, scopedClientId] : [account.id]);
+      const [rows] = await pool.execute(`SELECT id, client_id AS clientId, name, aws_region AS awsRegion, default_from_name AS defaultFromName, default_from_email AS defaultFromEmail, default_reply_to AS defaultReplyTo, status, created_at AS createdAt FROM ses_accounts WHERE account_id = ?${clientId ? " AND client_id = ?" : ""} ORDER BY name`, clientId ? [account.id, clientId] : [account.id]);
       return sendJson(response, 200, { ok: true, rows });
     }
     if (request.method === "POST" && pathName === "/api/platform/ses-accounts") {
