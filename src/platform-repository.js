@@ -118,7 +118,7 @@ export function createPlatformRepository(pool) {
       const conditions = ["c.account_id = ?"];
       const params = [accountId];
       if (clientId) { conditions.push("c.client_id = ?"); params.push(clientId); }
-      const [rows] = await pool.execute(`SELECT c.id, c.name, c.subject, c.preheader, c.status, c.audience_id AS audienceId, c.template_version_id AS templateVersionId, c.scheduled_at AS scheduledAt, c.created_at AS createdAt, cl.name AS clientName FROM campaigns c JOIN clients cl ON cl.id = c.client_id WHERE ${conditions.join(" AND ")} ORDER BY c.created_at DESC`, params);
+      const [rows] = await pool.execute(`SELECT c.id, c.name, c.subject, c.preheader, c.status, c.client_id AS clientId, c.ses_account_id AS sesAccountId, c.audience_id AS audienceId, c.template_version_id AS templateVersionId, c.scheduled_at AS scheduledAt, c.created_at AS createdAt, cl.name AS clientName FROM campaigns c JOIN clients cl ON cl.id = c.client_id WHERE ${conditions.join(" AND ")} ORDER BY c.created_at DESC`, params);
       return rows;
     },
     async createCampaign(accountId, input) {
@@ -150,6 +150,33 @@ export function createPlatformRepository(pool) {
       const [result] = await pool.execute("INSERT INTO campaigns (account_id, client_id, ses_account_id, audience_id, template_version_id, name, subject, preheader, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [accountId, clientId, sesAccountId, audienceId, templateVersionId, name, subject, preheader, createdBy]);
       return { id: result.insertId, clientId, sesAccountId, audienceId, templateVersionId, name, subject, preheader, createdBy, status: "draft" };
     },
+    async updateCampaign(accountId, campaignId, input) {
+      const [[campaign]] = await pool.execute("SELECT id, client_id AS clientId, status FROM campaigns WHERE id = ? AND account_id = ? LIMIT 1", [campaignId, accountId]);
+      if (!campaign) throw new Error("campaign not found for account");
+      if (!["draft", "test_ready"].includes(campaign.status)) throw new Error("only draft campaigns can be edited");
+      const clientId = Number(input.clientId || campaign.clientId);
+      if (clientId !== campaign.clientId) throw new Error("campaign client cannot be changed");
+      const audienceId = input.audienceId === undefined || input.audienceId === null || input.audienceId === "" ? null : Number(input.audienceId);
+      const templateVersionId = input.templateVersionId === undefined || input.templateVersionId === null || input.templateVersionId === "" ? null : Number(input.templateVersionId);
+      const sesAccountId = input.sesAccountId === undefined || input.sesAccountId === null || input.sesAccountId === "" ? null : Number(input.sesAccountId);
+      if (audienceId !== null) {
+        const [rows] = await pool.execute("SELECT id FROM audiences WHERE id = ? AND account_id = ? AND client_id = ? LIMIT 1", [audienceId, accountId, clientId]);
+        if (!rows[0]) throw new Error("audience not found for client");
+      }
+      if (templateVersionId !== null) {
+        const [rows] = await pool.execute("SELECT v.id FROM template_versions v JOIN templates t ON t.id = v.template_id WHERE v.id = ? AND t.account_id = ? AND t.client_id = ? LIMIT 1", [templateVersionId, accountId, clientId]);
+        if (!rows[0]) throw new Error("template version not found for client");
+      }
+      if (sesAccountId !== null) {
+        const [rows] = await pool.execute("SELECT id FROM ses_accounts WHERE id = ? AND account_id = ? AND client_id = ? AND status = 'active' LIMIT 1", [sesAccountId, accountId, clientId]);
+        if (!rows[0]) throw new Error("SES account not found for client");
+      }
+      const name = requireText(input.name, "name", 160);
+      const subject = String(input.subject || "").trim().slice(0, 255) || null;
+      const preheader = String(input.preheader || "").trim().slice(0, 500) || null;
+      await pool.execute("UPDATE campaigns SET name = ?, subject = ?, preheader = ?, audience_id = ?, template_version_id = ?, ses_account_id = ? WHERE id = ? AND account_id = ?", [name, subject, preheader, audienceId, templateVersionId, sesAccountId, campaignId, accountId]);
+      return { id: campaignId, clientId, name, subject, preheader, audienceId, templateVersionId, sesAccountId, status: campaign.status };
+    },
     async transitionCampaign(accountId, campaignId, nextStatus) {
       const [rows] = await pool.execute("SELECT status FROM campaigns WHERE id = ? AND account_id = ? LIMIT 1", [campaignId, accountId]);
       const currentStatus = rows[0]?.status;
@@ -162,7 +189,7 @@ export function createPlatformRepository(pool) {
       const conditions = ["a.account_id = ?"];
       const params = [accountId];
       if (clientId) { conditions.push("a.client_id = ?"); params.push(clientId); }
-      const [rows] = await pool.execute(`SELECT a.id, a.name, a.description, a.total_contacts AS totalContacts, a.created_at AS createdAt, c.name AS clientName FROM audiences a JOIN clients c ON c.id = a.client_id WHERE ${conditions.join(" AND ")} ORDER BY a.name`, params);
+      const [rows] = await pool.execute(`SELECT a.id, a.client_id AS clientId, a.name, a.description, a.total_contacts AS totalContacts, a.created_at AS createdAt, c.name AS clientName FROM audiences a JOIN clients c ON c.id = a.client_id WHERE ${conditions.join(" AND ")} ORDER BY a.name`, params);
       return rows;
     },
     async createAudience(accountId, input) {
@@ -201,7 +228,7 @@ export function createPlatformRepository(pool) {
       const conditions = ["t.account_id = ?"];
       const params = [accountId];
       if (clientId) { conditions.push("t.client_id = ?"); params.push(clientId); }
-      const [rows] = await pool.execute(`SELECT t.id, t.name, t.description, t.created_at AS createdAt, c.name AS clientName, MAX(v.version) AS latestVersion FROM templates t JOIN clients c ON c.id = t.client_id LEFT JOIN template_versions v ON v.template_id = t.id WHERE ${conditions.join(" AND ")} GROUP BY t.id ORDER BY t.updated_at DESC`, params);
+      const [rows] = await pool.execute(`SELECT t.id, t.client_id AS clientId, t.name, t.description, t.created_at AS createdAt, c.name AS clientName, MAX(v.version) AS latestVersion FROM templates t JOIN clients c ON c.id = t.client_id LEFT JOIN template_versions v ON v.template_id = t.id WHERE ${conditions.join(" AND ")} GROUP BY t.id ORDER BY t.updated_at DESC`, params);
       return rows;
     },
     async createTemplate(accountId, input) {
